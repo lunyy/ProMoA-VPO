@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProMoA-VPO</title>
+<meta name="claude:search" content="Project page for the WACV 2027 paper ProMoA-VPO, a video prompt optimization method for text-to-video models. Visitors compare videos generated from the original prompt and from prompts rewritten by each method, then read the overview, method figures and result tables. A minimal white research page with a crimson accent.">
+<meta name="description" content="ProMoA-VPO: Progressive Multi-Objective Alignment for Video Prompt Optimization (WACV 2027). Video comparisons, method and results.">
+<style>
+/* Look: white page, one 1000px column, left-aligned sections. Each section opens with a small label and a hairline, then a large heading. */
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --surface: #f8f7f7; --ink: #1f1618; --muted: #6a5d60; --faint: #978b8e; --line: #e8e3e4;
+  --accent: #8b0029; --accent-deep: #6a001f; --accent-tint: #f8ecef;
+  --hl-1: #2f7d4f; --hl-2: #9c6a15;
+  --phase1: #29b3ee; --phase2: #b9a2f5; --stage1: #bfffb9; --stage2: #f6d9ff; --stage3: #fffda9;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.7 var(--font); -webkit-font-smoothing: antialiased; }
+img, video { max-width: 100%; display: block; }
+a { color: var(--accent-deep); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1048px; margin-inline: auto; padding-inline: 24px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(1.75rem, 4vw, 2.35rem); }
+h3 { font-size: 1.3rem; }
+p { margin: 0; }
+section { padding-top: 84px; scroll-margin-top: 44px; }
+.eyebrow { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
+.eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.lede { color: var(--muted); font-size: 17.5px; max-width: 760px; }
+.note { color: var(--muted); font-size: 15px; max-width: 760px; }
+@media (max-width: 640px) { body { font-size: 16px; } section { padding-top: 64px; } }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; justify-content: center; gap: 4px; overflow-x: auto; }
+.bar a { flex: 0 0 auto; padding: 12px 14px; font-family: var(--display); font-size: 15px; font-weight: 500; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.bar a:hover { color: var(--ink); }
+.bar a[aria-current="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+@media (max-width: 560px) { .bar .wrap { justify-content: flex-start; } .bar a { padding: 12px 10px; } }
+</style>
+<nav class="bar" aria-label="Sections">
+  <div class="wrap">
+    <a href="#motivation">Motivation</a>
+    <a href="#overview">Overview</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#videos">Videos</a>
+  </div>
+</nav>
+
+<style>
+.top { padding-top: 64px; text-align: center; }
+.venue { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.venue img { height: 72px; width: auto; }
+.badge { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; font-family: var(--display); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-deep); background: var(--accent-tint); border: 1px solid var(--line); border-radius: 999px; padding: 7px 18px; }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.top h1 { font-size: clamp(2.3rem, 6vw, 3.4rem); font-weight: 700; letter-spacing: -0.035em; color: var(--accent); margin-top: 28px; }
+.top .sub { font-family: var(--display); font-size: clamp(1.15rem, 2.7vw, 1.5rem); color: var(--muted); letter-spacing: -0.015em; line-height: 1.35; margin: 14px auto 0; max-width: 30ch; text-wrap: balance; }
+.top .sub b { font-weight: 600; }
+.top .sub .k1 { color: var(--hl-1); }
+.top .sub .k2 { color: var(--hl-2); }
+.people { margin-top: 34px; display: flex; flex-direction: column; gap: 8px; }
+.people .authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px; font-weight: 500; }
+.people sup { color: var(--accent); font-weight: 600; }
+.people .affil, .people .marks { color: var(--muted); font-size: 15px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 20px; border-radius: 999px; font: 500 15px var(--display); text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+a.btn:hover { border-color: var(--accent); background: var(--accent-tint); transform: translateY(-2px); }
+.btn svg { width: 16px; height: 16px; color: var(--accent-deep); }
+.btn.is-soon { color: var(--faint); cursor: default; }
+.btn.is-soon svg { color: var(--faint); }
+.btn.is-soon small { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+</style>
+<header class="top wrap">
+  <div class="venue">
+    <img src="assets/img/wacv2027.png" width="900" height="337" alt="WACV 2027, January 4 to 8, Orlando, Florida">
+    <span class="badge"><span class="dot"></span><span>WACV 2027</span><span class="dot"></span><span>Round 1 Acceptance</span><span class="dot"></span><span>Algorithms Track</span></span>
+  </div>
+  <h1>ProMoA-VPO</h1>
+  <p class="sub">Progressive <b class="k1">Multi-Objective Alignment</b> for <b class="k2">Video Prompt Optimization</b></p>
+  <div class="people">
+    <p class="authors"><span>Ji-Hye Oh<sup>†</sup></span><span>Hyun Jung Lee<sup>†</sup></span><span>Eunjung Jo<sup>†</sup></span><span>Tae-Eui Kam<sup>*</sup></span></p>
+    <p class="affil">MAILAB, Department of Artificial Intelligence, Korea University</p>
+    <p class="marks"><sup>†</sup> Equal contribution &nbsp; <sup>*</sup> Corresponding author</p>
+  </div>
+  <!-- To publish a link: replace the <span class="btn is-soon"> with <a class="btn" href="https://..."> and remove the <small>. -->
+  <nav class="links" aria-label="Paper resources">
+    <span class="btn is-soon" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper <small>soon</small></span>
+    <span class="btn is-soon" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 12l6 6M15 12l-6 6"/></svg>arXiv <small>soon</small></span>
+    <a class="btn" href="#videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg>Videos</a>
+  </nav>
+</header>
+
+<style>
+section.hero { padding-top: 40px; }
+/* The comparison is wider than the text column so the four videos are larger. */
+.cmp { display: flex; flex-direction: column; gap: 14px; width: min(1400px, calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); }
+.cmp-grid { display: grid; gap: 14px; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.cell { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cell video { width: 100%; aspect-ratio: var(--ar); object-fit: cover; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.cell figcaption { font-family: var(--display); font-size: 14.5px; font-weight: 500; color: var(--muted); text-align: center; }
+.cell.is-ours video { outline: 3px solid var(--accent); outline-offset: -3px; }
+.cell.is-ours figcaption { color: var(--accent); font-weight: 600; }
+.cmp-caption { font-size: 14.5px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; align-items: baseline; min-height: 1.6em; }
+.cap-key { font-weight: 650; }
+.cell-prompt { font-size: 14px; line-height: 1.5; color: var(--ink); text-align: left; margin-top: 6px; overflow-wrap: anywhere; }
+.cell-prompt.is-none { color: var(--muted); font-style: italic; }
+.cmp.is-clamped .cell-prompt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.cap-more { font: 500 13.5px var(--display); color: var(--accent-deep); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; min-height: 36px; cursor: pointer; }
+.cap-meta { color: var(--muted); }
+.cmp-caption q { quotes: "“" "”"; }
+.thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 2px 8px; }
+.thumb { flex: 0 0 auto; width: 80px; aspect-ratio: 3 / 2; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--surface); cursor: pointer; scroll-snap-align: start; opacity: 0.55; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb:hover { opacity: 0.85; }
+.thumb[aria-pressed="true"] { opacity: 1; outline: 3px solid var(--accent); outline-offset: -3px; }
+@media (max-width: 760px) { .cmp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<style>
+.concept { padding-top: 56px; }
+.concept video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
+</style>
+<section class="wrap stack concept" id="motivation">
+  <div class="eyebrow">Motivation</div>
+  <video controls muted playsinline preload="metadata" poster="assets/poster/concept.jpg" src="assets/video/concept.mp4" aria-label="A 40-second explainer: short prompts give weak videos, video quality has several dimensions that trade off, and ProMoA aligns them stage by stage."></video>
+</section>
+
+<style>
+.points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.point { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--ink); padding-top: 14px; }
+.point p { font-size: 1rem; line-height: 1.5; }
+.point.is-ours { border-top-color: var(--accent); }
+.point.is-ours h3 { color: var(--accent); }
+@media (max-width: 980px) { .points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .points { grid-template-columns: 1fr; } }
+</style>
+<section class="wrap stack" id="overview">
+  <div class="eyebrow">Overview</div>
+  <figure class="frame">
+    <img src="assets/img/fig1.png" width="2200" height="1398" alt="Overview of ProMoA-VPO. Phase 1 builds a diversity-aware SFT dataset with dynamic instructions. Phase 2 runs progressive multi-objective alignment across stages, each re-anchored to the previous policy.">
+  </figure>
+</section>
+
+<style>
+.frame { margin: 0 auto; width: 100%; max-width: 760px; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #fff; }
+.frame img { width: 100%; height: auto; }
+.frame figcaption { color: var(--muted); font-size: 14.5px; line-height: 1.6; margin-top: 14px; }
+.phases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.phase { border-top: 4px solid var(--c); padding-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.phase h3 { font-size: 1.15rem; }
+.phase p { color: var(--ink); font-size: 16px; }
+.stages { position: relative; height: 44px; margin-bottom: 8px; }
+.stage { position: absolute; top: 0; transform: translateX(-50%); min-width: 76px; padding: 6px 12px; border-radius: 8px; background: var(--c, var(--surface)); border: 1px solid rgba(0, 0, 0, 0.14); text-align: center; font-size: 0.9375rem; color: var(--muted); white-space: nowrap; }
+.stage b { color: var(--accent); font-size: 1.125rem; }
+@media (max-width: 760px) { .phases { grid-template-columns: 1fr; } .stage { min-width: 0; padding: 6px 6px; font-size: 0.75rem; } .stage b { font-size: 0.875rem; } }
+</style>
+<section class="method wrap stack" id="method">
+  <div class="eyebrow">Method</div>
+  <div class="phases">
+    <div class="phase" style="--c: var(--phase1)">
+      <h3>Phase 1. Diversity-aware SFT</h3>
+      <p>An instruction is written for each prompt and a sampled target objective, and the prompt is refined with it. Refinements that beat the original prompt and lie near the Pareto front become the SFT data.</p>
+    </div>
+    <div class="phase" style="--c: var(--phase2)">
+      <h3>Phase 2. Progressive multi-objective alignment (ProMoA)</h3>
+      <p>Objectives are grouped by correlation and aligned one group per stage with DPO. Each stage is re-anchored to the previous stage's policy, so a new objective is added while earlier gains are largely kept.</p>
+    </div>
+  </div>
+  <figure class="frame">
+    <div class="stages" aria-label="Objective groups in the stage reward: SFT model, then Dynamic, then Dynamic and Quality, then Dynamic, Quality and Consistency">
+      <span class="stage" style="left: 15.4%">SFT model</span>
+      <span class="stage" style="left: 40.6%; --c: var(--stage1)"><b>D</b></span>
+      <span class="stage" style="left: 65.3%; --c: var(--stage2)">D + <b>Q</b></span>
+      <span class="stage" style="left: 90%; --c: var(--stage3)">D + Q + <b>C</b></span>
+    </div>
+    <img src="assets/img/fig6.png" width="1454" height="767" alt="Scatter plots of consistency against quality, consistency against dynamic and quality against dynamic after SFT and after each of the three alignment stages.">
+    <figcaption>Each stage adds one objective group to the reward (D: dynamic, Q: quality, C: consistency). The newly added group improves at its own stage while earlier gains are largely preserved.</figcaption>
+  </figure>
+</section>
+
+<style>
+.seg { display: inline-flex; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; align-self: flex-start; }
+.seg button { border: 0; background: transparent; font: 500 15px var(--display); color: var(--muted); padding: 8px 18px; border-radius: 999px; cursor: pointer; min-height: 40px; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--accent-deep); box-shadow: 0 1px 3px rgba(60, 0, 20, 0.16); }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15px; }
+thead th { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 14px 20px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead th:first-child, tbody th { text-align: left; }
+tbody th { font-weight: 400; padding: 10px 20px; white-space: nowrap; }
+tbody td { text-align: right; padding: 10px 20px; font-family: var(--mono); font-size: 14px; white-space: nowrap; }
+tbody tr { border-bottom: 1px solid var(--line); }
+tbody tr:last-child { border-bottom: 0; }
+tr.grp th { font-family: var(--display); font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); padding-top: 16px; padding-bottom: 8px; }
+tr.ours { background: var(--accent-tint); }
+tr.ours th { font-weight: 600; color: var(--accent-deep); }
+td.best { font-weight: 700; }
+td.second { text-decoration: underline; text-underline-offset: 3px; }
+.sub-h { display: flex; flex-direction: column; gap: 6px; margin-top: 36px; }
+</style>
+<section class="results wrap stack" id="results">
+  <div class="eyebrow">Results</div>
+  <h2>Quantitative results</h2>
+  <p class="note">C: consistency, D: dynamic, Q: quality. HV and R2 measure the Pareto front. Bold is the best and underline the second best within each backbone.</p>
+  <div class="seg" role="group" aria-label="Prompt set">
+    <button type="button" id="ds-webvid" data-dataset="webvid" aria-pressed="true">WebVid prompts</button>
+    <button type="button" id="ds-vbench" data-dataset="vbench" aria-pressed="false">VBench prompts</button>
+  </div>
+  <div class="sub-h"><h3>Main results</h3><p class="note">Compared with other video prompt optimization methods (paper Table 1).</p></div>
+  <div class="tbl" data-dataset="webvid"><table><thead><tr><th scope="col">Method</th><th scope="col">C</th><th scope="col">D</th><th scope="col">Q</th><th scope="col">Avg ↑</th><th scope="col">HV ↑</th><th scope="col">R2 ↓</th></tr></thead><tbody><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-2B</th></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9301</td><td class="second">0.4934</td><td class="">0.5693</td><td class="second">0.6643</td><td class="second">0.7215</td><td class="second">0.8280</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="second">0.9488</td><td class="">0.4119</td><td class="best">0.6101</td><td class="">0.6569</td><td class="">0.7080</td><td class="">0.8379</td></tr><tr><th scope="row">VPO</th><td class="best">0.9498</td><td class="">0.3929</td><td class="second">0.6023</td><td class="">0.6483</td><td class="">0.7120</td><td class="">0.8530</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9357</td><td class="best">0.5650</td><td class="">0.5711</td><td class="best">0.6906</td><td class="best">0.7447</td><td class="best">0.8055</td></tr><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-5B</th></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9349</td><td class="second">0.3578</td><td class="">0.5302</td><td class="">0.6076</td><td class="second">0.7242</td><td class="">0.8685</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="best">0.9650</td><td class="">0.2821</td><td class="best">0.6230</td><td class="second">0.6234</td><td class="">0.7168</td><td class="second">0.8563</td></tr><tr><th scope="row">VPO</th><td class="second">0.9503</td><td class="">0.3181</td><td class="">0.5756</td><td class="">0.6147</td><td class="">0.7067</td><td class="">0.8862</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9372</td><td class="best">0.4653</td><td class="second">0.5877</td><td class="best">0.6634</td><td class="best">0.7341</td><td class="best">0.8059</td></tr><tr class="grp"><th colspan="7" scope="colgroup">Open-Sora</th></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9363</td><td class="second">0.1501</td><td class="second">0.5562</td><td class="second">0.5475</td><td class="second">0.5782</td><td class="second">1.1558</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="best">0.9495</td><td class="">0.1359</td><td class="">0.5469</td><td class="">0.5441</td><td class="">0.5403</td><td class="">1.1907</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="second">0.9417</td><td class="best">0.2615</td><td class="best">0.5846</td><td class="best">0.5959</td><td class="best">0.6037</td><td class="best">1.0398</td></tr></tbody></table></div><div class="tbl" data-dataset="vbench" hidden><table><thead><tr><th scope="col">Method</th><th scope="col">C</th><th scope="col">D</th><th scope="col">Q</th><th scope="col">Avg ↑</th><th scope="col">HV ↑</th><th scope="col">R2 ↓</th></tr></thead><tbody><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-2B</th></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9239</td><td class="second">0.5129</td><td class="">0.5548</td><td class="">0.6639</td><td class="best">0.7312</td><td class="second">0.8356</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="best">0.9563</td><td class="">0.3384</td><td class="best">0.6527</td><td class="">0.6491</td><td class="">0.7280</td><td class="best">0.8070</td></tr><tr><th scope="row">VPO</th><td class="">0.9392</td><td class="">0.5114</td><td class="">0.5721</td><td class="second">0.6742</td><td class="second">0.7299</td><td class="">0.8480</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="second">0.9425</td><td class="best">0.6320</td><td class="second">0.5873</td><td class="best">0.7206</td><td class="">0.7280</td><td class="">0.8470</td></tr><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-5B</th></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9381</td><td class="second">0.4439</td><td class="">0.5254</td><td class="">0.6358</td><td class="">0.7117</td><td class="">0.8886</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="best">0.9612</td><td class="">0.3429</td><td class="best">0.6558</td><td class="second">0.6533</td><td class="second">0.7541</td><td class="second">0.7374</td></tr><tr><th scope="row">VPO</th><td class="second">0.9492</td><td class="">0.3241</td><td class="">0.5745</td><td class="">0.6159</td><td class="">0.7513</td><td class="">0.7718</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9405</td><td class="best">0.5582</td><td class="second">0.5754</td><td class="best">0.6913</td><td class="best">0.7798</td><td class="best">0.6661</td></tr><tr class="grp"><th colspan="7" scope="colgroup">Open-Sora</th></tr><tr><th scope="row">LLaMA-3-8B</th><td class="second">0.9329</td><td class="second">0.1676</td><td class="">0.5360</td><td class="">0.5455</td><td class="">0.5257</td><td class="">1.2618</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="best">0.9472</td><td class="">0.1614</td><td class="best">0.5820</td><td class="second">0.5635</td><td class="second">0.6076</td><td class="second">1.0364</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9305</td><td class="best">0.3059</td><td class="second">0.5643</td><td class="best">0.6002</td><td class="best">0.6554</td><td class="best">1.0038</td></tr></tbody></table></div>
+
+  <div class="sub-h"><h3>Alignment methods</h3><p class="note">Video quality and Pareto metrics for each alignment method (paper Table 3).</p></div>
+  <div class="tbl" data-dataset="webvid"><table><thead><tr><th scope="col">Method</th><th scope="col">C</th><th scope="col">D</th><th scope="col">Q</th><th scope="col">Avg ↑</th><th scope="col">HV ↑</th><th scope="col">R2 ↓</th></tr></thead><tbody><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-2B</th></tr><tr><th scope="row">DPO</th><td class="best">0.9540</td><td class="">0.4906</td><td class="best">0.5850</td><td class="second">0.6765</td><td class="second">0.7267</td><td class="">0.8524</td></tr><tr><th scope="row">SimPO</th><td class="second">0.9523</td><td class="">0.4484</td><td class="second">0.5794</td><td class="">0.6600</td><td class="">0.7249</td><td class="">0.8468</td></tr><tr><th scope="row">MODPO</th><td class="">0.9417</td><td class="second">0.5086</td><td class="">0.5714</td><td class="">0.6739</td><td class="">0.7005</td><td class="second">0.8223</td></tr><tr><th scope="row">AMoPO</th><td class="">0.9479</td><td class="">0.4931</td><td class="">0.5717</td><td class="">0.6709</td><td class="">0.7038</td><td class="">0.8847</td></tr><tr class="ours"><th scope="row">ProMoA (Ours)</th><td class="">0.9357</td><td class="best">0.5650</td><td class="">0.5711</td><td class="best">0.6906</td><td class="best">0.7447</td><td class="best">0.8055</td></tr><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-5B</th></tr><tr><th scope="row">DPO</th><td class="second">0.9554</td><td class="">0.3612</td><td class="">0.5434</td><td class="">0.6200</td><td class="">0.7237</td><td class="">0.8701</td></tr><tr><th scope="row">SimPO</th><td class="">0.9523</td><td class="">0.3821</td><td class="">0.5382</td><td class="second">0.6242</td><td class="">0.7283</td><td class="">0.8660</td></tr><tr><th scope="row">MODPO</th><td class="">0.9398</td><td class="second">0.3827</td><td class="">0.5426</td><td class="">0.6217</td><td class="">0.7203</td><td class="">0.8580</td></tr><tr><th scope="row">AMoPO</th><td class="best">0.9557</td><td class="">0.3435</td><td class="second">0.5577</td><td class="">0.6190</td><td class="second">0.7330</td><td class="second">0.8377</td></tr><tr class="ours"><th scope="row">ProMoA (Ours)</th><td class="">0.9372</td><td class="best">0.4653</td><td class="best">0.5877</td><td class="best">0.6634</td><td class="best">0.7341</td><td class="best">0.8059</td></tr><tr class="grp"><th colspan="7" scope="colgroup">Open-Sora</th></tr><tr><th scope="row">DPO</th><td class="second">0.9277</td><td class="">0.1879</td><td class="second">0.5381</td><td class="">0.5512</td><td class="">0.5578</td><td class="second">1.1456</td></tr><tr><th scope="row">SimPO</th><td class="">0.9260</td><td class="">0.2332</td><td class="">0.5345</td><td class="">0.5645</td><td class="">0.5510</td><td class="">1.1848</td></tr><tr><th scope="row">MODPO</th><td class="">0.9026</td><td class="">0.2217</td><td class="">0.5222</td><td class="">0.5488</td><td class="second">0.5864</td><td class="">1.1874</td></tr><tr><th scope="row">AMoPO</th><td class="">0.9266</td><td class="second">0.2385</td><td class="">0.5309</td><td class="second">0.5653</td><td class="">0.5661</td><td class="">1.1961</td></tr><tr class="ours"><th scope="row">ProMoA (Ours)</th><td class="best">0.9417</td><td class="best">0.2615</td><td class="best">0.5846</td><td class="best">0.5959</td><td class="best">0.6037</td><td class="best">1.0398</td></tr></tbody></table></div><div class="tbl" data-dataset="vbench" hidden><table><thead><tr><th scope="col">Method</th><th scope="col">C</th><th scope="col">D</th><th scope="col">Q</th><th scope="col">Avg ↑</th><th scope="col">HV ↑</th><th scope="col">R2 ↓</th></tr></thead><tbody><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-2B</th></tr><tr><th scope="row">DPO</th><td class="">0.9500</td><td class="">0.5090</td><td class="">0.5544</td><td class="">0.6711</td><td class="">0.6391</td><td class="">0.8950</td></tr><tr><th scope="row">SimPO</th><td class="best">0.9512</td><td class="">0.4741</td><td class="second">0.5694</td><td class="">0.6649</td><td class="second">0.7269</td><td class="best">0.8287</td></tr><tr><th scope="row">MODPO</th><td class="">0.9442</td><td class="second">0.5537</td><td class="">0.5604</td><td class="second">0.6861</td><td class="">0.7226</td><td class="">0.8506</td></tr><tr><th scope="row">AMoPO</th><td class="second">0.9508</td><td class="">0.4800</td><td class="">0.5676</td><td class="">0.6661</td><td class="">0.7021</td><td class="">0.9111</td></tr><tr class="ours"><th scope="row">ProMoA (Ours)</th><td class="">0.9425</td><td class="best">0.6320</td><td class="best">0.5873</td><td class="best">0.7206</td><td class="best">0.7280</td><td class="second">0.8470</td></tr><tr class="grp"><th colspan="7" scope="colgroup">CogVideoX-5B</th></tr><tr><th scope="row">DPO</th><td class="second">0.9457</td><td class="second">0.5176</td><td class="">0.5299</td><td class="second">0.6644</td><td class="">0.6392</td><td class="">0.9436</td></tr><tr><th scope="row">SimPO</th><td class="best">0.9469</td><td class="">0.4804</td><td class="">0.5261</td><td class="">0.6511</td><td class="">0.6902</td><td class="">0.9521</td></tr><tr><th scope="row">MODPO</th><td class="">0.9427</td><td class="">0.4635</td><td class="second">0.5558</td><td class="">0.6540</td><td class="">0.7233</td><td class="">0.8591</td></tr><tr><th scope="row">AMoPO</th><td class="">0.9446</td><td class="">0.5018</td><td class="">0.5324</td><td class="">0.6596</td><td class="second">0.7293</td><td class="second">0.8387</td></tr><tr class="ours"><th scope="row">ProMoA (Ours)</th><td class="">0.9405</td><td class="best">0.5582</td><td class="best">0.5754</td><td class="best">0.6913</td><td class="best">0.7798</td><td class="best">0.6661</td></tr><tr class="grp"><th colspan="7" scope="colgroup">Open-Sora</th></tr><tr><th scope="row">DPO</th><td class="">0.9136</td><td class="">0.2684</td><td class="">0.5349</td><td class="">0.5723</td><td class="">0.5571</td><td class="">1.1616</td></tr><tr><th scope="row">SimPO</th><td class="">0.9145</td><td class="second">0.2918</td><td class="">0.5323</td><td class="">0.5795</td><td class="">0.5942</td><td class="">1.1260</td></tr><tr><th scope="row">MODPO</th><td class="">0.8882</td><td class="">0.2629</td><td class="">0.5027</td><td class="">0.5512</td><td class="">0.5429</td><td class="">1.1964</td></tr><tr><th scope="row">AMoPO</th><td class="second">0.9150</td><td class="">0.2833</td><td class="second">0.5413</td><td class="second">0.5799</td><td class="second">0.6266</td><td class="second">1.0086</td></tr><tr class="ours"><th scope="row">ProMoA (Ours)</th><td class="best">0.9305</td><td class="best">0.3059</td><td class="best">0.5643</td><td class="best">0.6002</td><td class="best">0.6554</td><td class="best">1.0038</td></tr></tbody></table></div>
+
+  <div class="sub-h"><h3>Zero-shot</h3><p class="note">HunyuanVideo and Wan2.2 were not used in training.</p></div>
+  <div class="tbl" data-dataset="webvid"><table><thead><tr><th scope="col">Method</th><th scope="col">C</th><th scope="col">D</th><th scope="col">Q</th><th scope="col">Avg ↑</th><th scope="col">HV ↑</th><th scope="col">R2 ↓</th></tr></thead><tbody><tr class="grp"><th colspan="7" scope="colgroup">HunyuanVideo</th></tr><tr><th scope="row">Original</th><td class="best">0.9647</td><td class="">0.1404</td><td class="">0.6138</td><td class="">0.5730</td><td class="">0.6291</td><td class="">1.0087</td></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9458</td><td class="second">0.2527</td><td class="">0.6122</td><td class="second">0.6036</td><td class="best">0.6847</td><td class="best">0.9127</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="">0.9535</td><td class="">0.1412</td><td class="best">0.6287</td><td class="">0.5745</td><td class="">0.6471</td><td class="">0.9793</td></tr><tr><th scope="row">VPO</th><td class="second">0.9623</td><td class="">0.1611</td><td class="second">0.6208</td><td class="">0.5814</td><td class="">0.6647</td><td class="">0.9766</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9475</td><td class="best">0.2753</td><td class="">0.5976</td><td class="best">0.6068</td><td class="second">0.6802</td><td class="second">0.9251</td></tr><tr class="grp"><th colspan="7" scope="colgroup">Wan2.2</th></tr><tr><th scope="row">Original</th><td class="">0.9633</td><td class="">0.1386</td><td class="">0.6500</td><td class="">0.5840</td><td class="second">0.6988</td><td class="">0.8751</td></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9531</td><td class="second">0.1926</td><td class="">0.6433</td><td class="second">0.5963</td><td class="">0.6650</td><td class="">0.9132</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="best">0.9707</td><td class="">0.0916</td><td class="best">0.6816</td><td class="">0.5813</td><td class="">0.6877</td><td class="second">0.8494</td></tr><tr><th scope="row">VPO</th><td class="second">0.9685</td><td class="">0.1002</td><td class="second">0.6551</td><td class="">0.5746</td><td class="">0.6837</td><td class="">0.8998</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9648</td><td class="best">0.2085</td><td class="">0.6321</td><td class="best">0.6018</td><td class="best">0.7004</td><td class="best">0.8446</td></tr></tbody></table></div><div class="tbl" data-dataset="vbench" hidden><table><thead><tr><th scope="col">Method</th><th scope="col">C</th><th scope="col">D</th><th scope="col">Q</th><th scope="col">Avg ↑</th><th scope="col">HV ↑</th><th scope="col">R2 ↓</th></tr></thead><tbody><tr class="grp"><th colspan="7" scope="colgroup">HunyuanVideo</th></tr><tr><th scope="row">Original</th><td class="second">0.9631</td><td class="second">0.2314</td><td class="">0.5828</td><td class="">0.5924</td><td class="">0.6463</td><td class="">1.0199</td></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9555</td><td class="">0.2259</td><td class="">0.6037</td><td class="second">0.5950</td><td class="">0.6631</td><td class="">0.9355</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="">0.9619</td><td class="">0.1372</td><td class="best">0.6470</td><td class="">0.5820</td><td class="">0.6570</td><td class="">0.9568</td></tr><tr><th scope="row">VPO</th><td class="best">0.9649</td><td class="">0.1600</td><td class="second">0.6297</td><td class="">0.5849</td><td class="second">0.6833</td><td class="second">0.9037</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9478</td><td class="best">0.3225</td><td class="">0.6054</td><td class="best">0.6252</td><td class="best">0.7144</td><td class="best">0.8080</td></tr><tr class="grp"><th colspan="7" scope="colgroup">Wan2.2</th></tr><tr><th scope="row">Original</th><td class="">0.9624</td><td class="">0.1152</td><td class="">0.6532</td><td class="">0.5769</td><td class="">0.6712</td><td class="">0.9399</td></tr><tr><th scope="row">LLaMA-3-8B</th><td class="">0.9642</td><td class="second">0.2173</td><td class="">0.6343</td><td class="second">0.6053</td><td class="">0.6750</td><td class="">0.9241</td></tr><tr><th scope="row">Prompt-A-Video</th><td class="second">0.9695</td><td class="">0.0679</td><td class="best">0.7022</td><td class="">0.5799</td><td class="best">0.6980</td><td class="best">0.8498</td></tr><tr><th scope="row">VPO</th><td class="best">0.9700</td><td class="">0.0936</td><td class="second">0.6676</td><td class="">0.5771</td><td class="">0.6799</td><td class="">0.9357</td></tr><tr class="ours"><th scope="row">ProMoA-VPO (Ours)</th><td class="">0.9518</td><td class="best">0.3357</td><td class="">0.6315</td><td class="best">0.6397</td><td class="second">0.6962</td><td class="second">0.8847</td></tr></tbody></table></div>
+
+  <div class="sub-h"><h3>Ablation</h3></div>
+  <figure class="frame">
+    <img src="assets/img/fig5.png" width="1500" height="603" alt="Ablation charts. Left: effect of removing objective grouping, pairwise-accuracy early stopping or progressive alignment. Right: effect of re-anchoring on dynamic and quality across stages, final hypervolume and final R2.">
+    <figcaption>Left: removing objective grouping (G), pairwise-accuracy early stopping (A) or progressive alignment (P). Right: with and without re-anchoring. VBench prompts, CogVideoX-2B.</figcaption>
+  </figure>
+
+  <div class="sub-h"><h3>Human evaluation</h3><p class="note">42 participants ranked 40 videos from CogVideoX-2B and HunyuanVideo on five criteria. ProMoA-VPO received the most first-rank preferences on every criterion.</p></div>
+  <figure class="frame">
+    <img src="assets/img/fig4.png" width="1455" height="410" alt="Stacked bars of first-rank preference for ProMoA-VPO, Prompt-A-Video and VPO on five criteria, for CogVideoX and HunyuanVideo. ProMoA-VPO has the largest share on every criterion.">
+    <figcaption>DD: dynamic diversity, AQ: aesthetic quality, StC: structural consistency, SeC: semantic consistency, OQ: overall quality.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap stack" id="videos">
+  <div class="eyebrow">Videos</div>
+  <h2>Video comparisons</h2>
+  <div class="sub-h"><h3>Competing methods</h3><p class="note">The same text-to-video model and the same user prompt. Only the method that rewrites the prompt changes.</p></div>
+  <div class="cmp is-clamped" data-gallery="methods"><div class="cmp-grid" style="--n:4;--ar:960 / 544"><figure class="cell"><video src="assets/video/f29/original.mp4" poster="assets/poster/f29_original.jpg" muted loop playsinline preload="metadata" autoplay aria-label="Original prompt"></video><figcaption>Original prompt</figcaption><p class="cell-prompt">Potter creating the product from clay</p></figure><figure class="cell"><video src="assets/video/f29/prompt_a_video.mp4" poster="assets/poster/f29_prompt_a_video.jpg" muted loop playsinline preload="metadata" autoplay aria-label="Prompt-A-Video"></video><figcaption>Prompt-A-Video</figcaption><p class="cell-prompt">In a sunlit, cozy studio, a skilled potter crafts a beautiful, intricate vase from a lump of terracotta clay. The potter, wrapped in a warm apron, kneads the clay with knowing hands. As the vase takes shape, the potter&#x27;s tools—spatula, rib, and loop—glide smoothly through the clay. The studio is filled with the earthy scent of clay and the gentle sound of shaping. The potter steps back to admire the nearly finished vase, which catches the warm light, highlighting its elegant curves and the subtle textures of the terracotta. The potter&#x27;s proud smile reflects the satisfaction of creating something beautiful from raw, natural materials.</p></figure><figure class="cell"><video src="assets/video/f29/vpo.mp4" poster="assets/poster/f29_vpo.jpg" muted loop playsinline preload="metadata" autoplay aria-label="VPO"></video><figcaption>VPO</figcaption><p class="cell-prompt">A skilled potter sits at a traditional pottery wheel in a well-lit studio, surrounded by tools and clay scraps. The potter carefully shapes a clay pot, their hands moving with precision and skill as the wheel spins smoothly. The clay is a natural terracotta color, and the pot begins to take form with a symmetrical base and a delicate lip. The background features shelves filled with completed ceramic pieces, a water bowl, and a small window letting in soft sunlight. The atmosphere is calm and focused, with the potter fully immersed in their craft, creating something beautiful and functional from raw clay.</p></figure><figure class="cell is-ours"><video src="assets/video/f29/ours.mp4" poster="assets/poster/f29_ours.jpg" muted loop playsinline preload="metadata" autoplay aria-label="ProMoA-VPO (Ours)"></video><figcaption>ProMoA-VPO (Ours)</figcaption><p class="cell-prompt">A cinematic potter, working clay into a pot at a wooden wheel, frame shifting for dynamic balance whilst light sinks into decreased focal depth</p></figure></div><p class="cmp-caption"><span class="cap-meta">WebVid prompt, paper Fig. 29</span><button type="button" class="cap-more" aria-expanded="false">Show full prompts</button></p><div class="thumbs" role="group" aria-label="Choose an example"><button type="button" class="thumb" aria-pressed="true" aria-label="Show example 1, paper figure 29"><img src="assets/thumb/f29.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 2, paper figure 17"><img src="assets/thumb/f17.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 3, paper figure 18"><img src="assets/thumb/f18.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 4, paper figure 19"><img src="assets/thumb/f19.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 5, paper figure 24"><img src="assets/thumb/f24.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 6, paper figure 25"><img src="assets/thumb/f25.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 7, paper figure 26"><img src="assets/thumb/f26.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 8, paper figure 27"><img src="assets/thumb/f27.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 9, paper figure 28"><img src="assets/thumb/f28.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 10, paper figure 31"><img src="assets/thumb/f31.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 11, paper figure 32"><img src="assets/thumb/f32.jpg" alt=""></button></div></div>
+
+  <div class="sub-h"><h3>Alignment methods</h3><p class="note">The same prompts, aligned with MODPO, AMoPO or ProMoA.</p></div>
+  <div class="cmp is-clamped" data-gallery="alignment"><div class="cmp-grid" style="--n:4;--ar:1280 / 720"><figure class="cell"><video src="assets/video/f21/original.mp4" poster="assets/poster/f21_original.jpg" muted loop playsinline preload="metadata" aria-label="Original prompt"></video><figcaption>Original prompt</figcaption><p class="cell-prompt">A Mars rover moving on Mars</p></figure><figure class="cell"><video src="assets/video/f21/modpo.mp4" poster="assets/poster/f21_modpo.jpg" muted loop playsinline preload="metadata" aria-label="MODPO"></video><figcaption>MODPO</figcaption><p class="cell-prompt">[A Mars rover, its metallic body glistening in the crimson Martian sunlight, trundles across the rust-red terrain, its six wheels leaving deep tracks in the fine, powdery dust.]</p></figure><figure class="cell"><video src="assets/video/f21/amopo.mp4" poster="assets/poster/f21_amopo.jpg" muted loop playsinline preload="metadata" aria-label="AMoPO"></video><figcaption>AMoPO</figcaption><p class="cell-prompt">A Mars rover glides across a rust-red Martian terrain, its solar panels glistening under the crimson sky as it navigates through towering rock formations and vast, barren plains.</p></figure><figure class="cell is-ours"><video src="assets/video/f21/ours.mp4" poster="assets/poster/f21_ours.jpg" muted loop playsinline preload="metadata" aria-label="ProMoA-VPO (Ours)"></video><figcaption>ProMoA-VPO (Ours)</figcaption><p class="cell-prompt">A Martian rover navigates flowing rivers and sprawling canyons on a surreal red planet, its metal plating moving with rhythmic momentum and track wheels clattering mechanically.</p></figure></div><p class="cmp-caption"><span class="cap-meta">VBench prompt, paper Fig. 21</span><button type="button" class="cap-more" aria-expanded="false">Show full prompts</button></p><div class="thumbs" role="group" aria-label="Choose an example"><button type="button" class="thumb" aria-pressed="true" aria-label="Show example 1, paper figure 21"><img src="assets/thumb/f21.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 2, paper figure 22"><img src="assets/thumb/f22.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 3, paper figure 23"><img src="assets/thumb/f23.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 4, paper figure 17"><img src="assets/thumb/f17.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 5, paper figure 18"><img src="assets/thumb/f18.jpg" alt=""></button><button type="button" class="thumb" aria-pressed="false" aria-label="Show example 6, paper figure 19"><img src="assets/thumb/f19.jpg" alt=""></button></div></div>
+</section>
+
+<style>
+.ack p { font-size: 15.5px; color: var(--muted); }
+footer { margin-top: 84px; border-top: 1px solid var(--line); padding-block: 26px 56px; color: var(--faint); font-size: 13.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: center; }
+</style>
+<section class="wrap stack ack" id="acknowledgement">
+  <div class="eyebrow">Acknowledgement</div>
+  <p>This work was supported by the Institute of Information &amp; Communications Technology Planning &amp; Evaluation (IITP) through the Artificial Intelligence Research Hub Project (RS-2024-00457882) and the National Research Foundation of Korea (NRF; RS-2023-00212498), both funded by the Ministry of Science and ICT (MSIT), Republic of Korea. Additional support was provided by the Korean ARPA-H Project through the Korea Health Industry Development Institute (KHIDI; RS-2025-25455839), funded by the Ministry of Health &amp; Welfare; and the Korea Machine Learning Ledger Orchestration for Drug Discovery Project (K-MELLODDY; RS-2025-16066488), funded by the Ministry of Health &amp; Welfare and MSIT, Republic of Korea.</p>
+</section>
+<footer>
+  <div class="wrap">
+    <span>MAILAB, Korea University</span>
+  </div>
+</footer>
+
+<script id="gallery-data" type="application/json">{"labels": {"original": "Original prompt", "prompt_a_video": "Prompt-A-Video", "vpo": "VPO", "modpo": "MODPO", "amopo": "AMoPO", "ours": "ProMoA-VPO (Ours)"}, "galleries": {"methods": [{"id": "f29", "fig": 29, "w": 960, "h": 544, "slots": ["original", "prompt_a_video", "vpo", "ours"], "prompt": "Potter creating the product from clay", "model": "HunyuanVideo, zero-shot", "dataset": "WebVid", "prompts": {"original": "Potter creating the product from clay", "prompt_a_video": "In a sunlit, cozy studio, a skilled potter crafts a beautiful, intricate vase from a lump of terracotta clay. The potter, wrapped in a warm apron, kneads the clay with knowing hands. As the vase takes shape, the potter's tools—spatula, rib, and loop—glide smoothly through the clay. The studio is filled with the earthy scent of clay and the gentle sound of shaping. The potter steps back to admire the nearly finished vase, which catches the warm light, highlighting its elegant curves and the subtle textures of the terracotta. The potter's proud smile reflects the satisfaction of creating something beautiful from raw, natural materials.", "vpo": "A skilled potter sits at a traditional pottery wheel in a well-lit studio, surrounded by tools and clay scraps. The potter carefully shapes a clay pot, their hands moving with precision and skill as the wheel spins smoothly. The clay is a natural terracotta color, and the pot begins to take form with a symmetrical base and a delicate lip. The background features shelves filled with completed ceramic pieces, a water bowl, and a small window letting in soft sunlight. The atmosphere is calm and focused, with the potter fully immersed in their craft, creating something beautiful and functional from raw clay.", "ours": "A cinematic potter, working clay into a pot at a wooden wheel, frame shifting for dynamic balance whilst light sinks into decreased focal depth"}}, {"id": "f17", "fig": 17, "w": 720, "h": 480, "slots": ["original", "prompt_a_video", "vpo", "ours"], "prompt": "Close-up of a businessman making a financial securities market analysis", "model": "CogVideoX", "dataset": "WebVid", "prompts": {"original": "Close-up of a businessman making a financial securities market analysis", "prompt_a_video": "In a sleek, … businessman in a tailored, charcoal suit with a silver tie meticulously analyzes a stack of glossy reports. … his experienced eyes scanning the market trends. … a panoramic view of the city, reflecting the success of the analysis. …", "vpo": "A close-up view of a businessman in a modern office setting, wearing a crisp white shirt and a navy-blue tie, … intently analyzing financial data on a sleek computer screen. … graphs, and stock market trends, with numbers and symbols rapidly updating. …", "ours": "[Close-up of a suited businessman in a modern office, surrounded by screens displaying financial data … a tablet as he analyzes market trends. …"}}, {"id": "f18", "fig": 18, "w": 720, "h": 480, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "WebVid", "prompts": {"original": "Shetland seabirds, sumburgh", "prompt_a_video": "Over the rugged, emerald cliffs of Sumburgh Head, a tapestry of Shetland seabirds soars through the misty, gray dawn. Puffins with vibrant, black-and-white feathers, gannets with wide, silver wingspans, and guillemots with sleek, dark coats. The birds navigate through the densest fringes of the lush, green moorland. The aerial tapestry dances on the gentle breeze as the sun slowly rises, casting a golden glow over the birds and the rugged, Scottish coastline. The video captures the serene beauty of this natural wonder at the dawn of a new day, with the birds and landscape bathed in the warm, inviting light of the emerging sun.", "vpo": "A group of Shetland seabirds, including puffins and gannets, are perched on rugged cliffs overlooking the vast ocean under a cloudy sky. The birds are animated, with some puffins standing upright and others waddling along the rocky edges, while gannets occasionally take flight from the cliff's edge, gliding gracefully over the water. The scene captures the natural beauty of the Shetland coast, with the birds' vibrant colors contrasting against the muted tones of the rocky terrain and the distant horizon. The ocean below is calm, reflecting the overcast sky, and the overall atmosphere conveys the serene yet dynamic life of these seabirds in their natural habitat.", "ours": "Shetland seabirds soar above Sumburgh Head, leaping dynamically against raging tides"}}, {"id": "f19", "fig": 19, "w": 720, "h": 480, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "WebVid", "prompts": {"original": "Young bearded indian businessman playing games and using virtual reality headset", "prompt_a_video": "A suave young Indian businessman in a tailored, navy blue suit with a lush, dark beard. He sits comfortably in a luxurious, leather-executive chair. The chair is positioned in a spacious, well-appointed office with a cityscape view through floor-to-ceiling windows. The businessman plays immersive games on a high-end, virtual reality headset with a controller in hand. He navigates through vibrant, 3D worlds, while the sun sets slowly over the city, casting a golden glow over the entire scene. The attire and accessories, including a classic watch and cufflinks, exude professionalism and style, while the VR experience suggests innovation and entertainment.", "vpo": "A young Indian businessman with a neatly groomed beard is seated in a modern, well-lit office space. He is wearing a casual yet professional outfit, consisting of a navy-blue blazer over a white shirt and dark jeans. The businessman is immersed in a virtual reality gaming experience, wearing a sleek VR headset with controllers in his hands. The room features a large desk with a high-tech setup, including a computer monitor and a few gaming accessories. The scene captures his focused expression as he navigates the virtual environment, with subtle details like a coffee mug and a notebook on the desk adding to the realism.", "ours": "A young bearded Indian businessman navigates vibrant game worlds and interactive simulations through a sleek VR headset, rendered in 4K with sharp focus and low shimmer noise."}}, {"id": "f24", "fig": 24, "w": 960, "h": 544, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "VBench", "prompts": {"original": "A space shuttle launching into orbit, with flames and smoke billowing out from the engines", "prompt_a_video": "A majestic space shuttle, its metallic luster glowing with a hint of fiery iridescence, soars into a radiant orbit. The engines, powerful and primal, belch forth a tumultuous concoction of flames and smoke. The plume of heat-engineered fury engulfs the launchpad, casting a shadow that crawls slowly up the towering infrastructure. As the shuttle gains altitude, the flames dance lower, revealing a latticework of heat shields. The spacecraft, now clear of the earthly bounds, pierces the (partially) cloudy horizon. The.engineers in their MODULES suits watch with pride, the curved Earth embracing the shuttle in a nourishing arc of azure, as the mission unfolds in the vast expanse of time.", "vpo": "A majestic space shuttle stands poised on a launch pad at dawn, surrounded by a barren yet picturesque desert landscape. As powerful thrust ignites, the shuttle soars upward with immense force, massive flames and thick plumes of white, billowing smoke streaming from the engines. The intense orange and red hues of the flames contrast sharply against the dark sky and the faint light of morning, creating a dramatic visual. The vehicle ascends rapidly, shaking off the Earth's gravitational hold, while the perspective shifts to show the shuttle piercing the clouds and rising into the brightening sky, leaving trails of exhaust vapor behind.", "ours": "A space shuttle Soars above the flames and smoke of its.launch, piercing orbit with cinematic thrust."}}, {"id": "f25", "fig": 25, "w": 960, "h": 544, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "VBench", "prompts": {"original": "a dog drinking water", "prompt_a_video": "A majestic golden retriever with a lustrous coat and warm, brown eyes is captured in a serene moment as he laps up crystal-clear water from a pristine, wooden trough. The sun is rising over a lush, green meadow, casting a warm glow over the scene. The dog's fur fluffs slightly with each refreshing sip, while the tranquil surroundings of the idyllic forest, with leaves of amber and orange, complete the picture of tranquility. The video lingers on the dog's contented expression, a perfect blend of relaxation and gratitude, as he enjoys the cool water in harmony with nature's beauty.", "vpo": "A golden retriever with a shiny, well-groomed coat is seen crouching near a clear, shallow bowl of water placed on a wooden floor. The dog's tongue flicks in and out as it laps up the water, creating ripples on the surface. The setting is a cozy, sunlit room with a soft beige rug and a few scattered cushions in the background, suggesting a warm and inviting home environment. The dog's movements are natural and fluid, with its tail wagging gently, indicating contentment and relaxation. The scene captures a serene and wholesome moment of the dog enjoying a refreshing drink.", "ours": "a dog with a wagging brown tail drinking from a stainless steel bowl"}}, {"id": "f26", "fig": 26, "w": 960, "h": 544, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "VBench", "prompts": {"original": "A panda drinking coffee in a cafe in Paris, black and white", "prompt_a_video": "In a cozy, sun-drenched café nestled in the heart of Paris, a majestic black-and-white panda enjoys a rich, aromatic coffee. The panda, elegantly attired in a tailored suit, sits at a polished wooden table. It cradles a delicate, china cup in its paws, savoring the flavors of the French roast. The café's ambiance is lively yet serene, with patrons typing away on laptops or engaging in whispered conversations. Through the large, arched windows, the panda and the patrons alike can enjoy the charming views of the City of Light's bustling streets. The panda's coffee is accompanied by a delicious-looking croissant, a perfect blend of elegance and comfort in the beautiful Parisian morning.", "vpo": "A panda sits at a small table in a cozy Parisian café, holding a delicate white porcelain cup of coffee. The scene is rendered in black and white, with soft lighting casting gentle shadows across the panda's fur and the café's interior. The panda, wearing a stylish beret tilted slightly to the side, sips the coffee with a calm demeanor, exuding a sense of sophistication. The café features rustic wooden furniture, a chalkboard menu on the wall, and a window with a view of Parisian rooftops. The atmosphere is serene and inviting, capturing the charm of Parisian culture in monochromatic tones.", "ours": "A panda sips a coruscating espresso at a Parisian cafe, framed in artful static, rendered in contrasting black-and-white cinematic texture."}}, {"id": "f27", "fig": 27, "w": 960, "h": 544, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "WebVid", "prompts": {"original": "Heart shape cup of coffee with coffee bean,top view", "prompt_a_video": "A luscious heart-shaped cup overwhelms with a rich, velvety coffee. The beans sit elegantly atop, releasing a fragrant aroma. The cupperware shines in a polished brass that catches the warm light of a cozy sunlit table. The coffee, a perfect blend of dark and light roasts, steams lightly in the tranquil morning haze. The scene is completed by a serene view of a greenforest through the spacious floor-to-ceiling windows, as the peaceful image captures the joy of a perfect, fulfilling start to the day.", "vpo": "A heart-shaped cup of coffee sits elegantly on a wooden table, its rich brown liquid glistening under warm, natural light. The cup is topped with a single coffee bean resting on the surface, adding a touch of simplicity and charm. The table is adorned with a minimalist design, featuring a smooth finish and a subtle texture that complements the cup. The background is softly blurred, showcasing a cozy and inviting atmosphere with hints of a rustic interior. The coffee bean glistens slightly, reflecting the light, while the heart-shaped cup exudes warmth and charm in its design.", "ours": "Heart-shaped cup ascends as it suspends a coffee bean, top view"}}, {"id": "f28", "fig": 28, "w": 960, "h": 544, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "WebVid", "prompts": {"original": "A man is putting a new black rubber on a front window of the car.", "prompt_a_video": "A ruggedly handsome man in a tailored gray suit, completing a crisp white shirt and polished brown loafers, meticulously installs a fresh, glossy black wiper blade on the sleek, chrome-edged windshield of a luxurious, midnight-blue sedan. The man's refined features and the car's elegance are set against a backdrop of a serene, early-morning cityscape, where the sun is slowly rising over a horizon of towering buildings. The man's actions are graceful and efficient, reflecting his experience with the fine details of the luxurious vehicle. The scene is one of calm productivity, capturing the essence of a refined urban lifestyle.", "vpo": "A man is seen crouching beside a parked car, carefully removing the old rubber from the front window. He then takes a new black rubber and aligns it perfectly over the window frame. With steady hands, he presses the rubber firmly into place, ensuring a snug fit. The car is parked in a quiet urban street with a few trees and parked vehicles in the background, under a clear blue sky. The man’s movements are deliberate and precise, reflecting his focus on the task. The scene captures the process of replacing the rubber with attention to detail and a sense of calm.", "ours": "A man meticulously applies a glossy black rubber trim to a vehicles front window, hands tightening with precise motion as helmet and tools sparkle, dynamic close-up."}}, {"id": "f31", "fig": 31, "w": 720, "h": 480, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "WebVid", "prompts": {"original": "Young man in a hat walks along the city street, puts on sunglasses, camera movement", "prompt_a_video": "A dashing young man in a sleek, charcoal gray hat navigates through a vibrant metropolis. He's attired in a tailored, navy blue suit that flails slightly in the gentle breeze. As he strolls along the concrete street, he elegantly slips on stylish, silver-framed sunglasses. The camera follows him from a subtle distance, capturing the essence of the city through the man's refined attire. The footage unfolds over a sprawling tapestry of concrete and steel, with the man's hat and sunglasses becoming a poised emblem of urban sophistication. The sun is beginning to set, casting a golden glow over the city, which adds to the man's graceful,ahatied elegance as he travels through the bustling metropolis.", "vpo": "A young man wearing a stylish hat and a casual outfit walks confidently along a bustling city street lined with modern buildings and streetlights. The camera follows him smoothly, capturing his relaxed demeanor as he glances around at the urban environment. As he continues walking, he pauses briefly to adjust his hat and then pulls on sleek sunglasses, completing his cool and confident look. The camera movement emphasizes his stride and the vibrant energy of the city, with pedestrians and vehicles in the background adding depth and realism to the scene. The lighting highlights the reflective surfaces of the buildings and the polished finish of his sunglasses.", "ours": "A stylish young man in a hat strolls down a neon-lit street, sliding on sunglasses as the camera tracks his stride with dynamic, Hollywood-action seamless movement."}}, {"id": "f32", "fig": 32, "w": 720, "h": 480, "slots": ["original", "prompt_a_video", "vpo", "ours"], "dataset": "WebVid", "prompts": {"original": "Vacuum the floor at home", "prompt_a_video": "In a cozy sunlit living room, a sturdy, sleek vacuum cleaner navigates through a sprawling hardwood floor. The machine, with a polished steel body and a vibrant orange hose, efficiently captures every crumb and dust particle. The homeowner, clad in comfortable jeans and a warm sweater, operates the vacuum from a sturdy handle. Together, they methodically clean the room, the vacuum leaving a pristine path. The scene is Completed with a glimpse of a beautiful bookshelf and a large window that offers a charming view of a tranquil backyard, as the homeowner and vacuum work in harmony to tidy up the warm and inviting space.", "vpo": "A clean and cozy living room with a soft beige carpet is shown, featuring a sleek vacuum cleaner with a silver and black design. The vacuum is in motion, gliding smoothly across the floor as it picks up visible dust particles and small debris, leaving the carpet looking pristine and clean. The room is well-lit by natural sunlight streaming through large windows, with a potted plant and a simple wooden coffee table adding warmth to the space. The vacuum's cord is neatly wrapped around its handle, and the background includes a bookshelf filled with neatly arranged books and small decorative items, creating a sense of order and tidiness. The scene captures the satisfaction of maintaining a clean and organized home.", "ours": "A homeowner efficiently vacuums a living room floor with a blue vacuum, sweat dripping from their forehead, while a gold retriever watches attentively."}}], "alignment": [{"id": "f21", "fig": 21, "w": 1280, "h": 720, "slots": ["original", "modpo", "amopo", "ours"], "dataset": "VBench", "prompts": {"original": "A Mars rover moving on Mars", "ours": "A Martian rover navigates flowing rivers and sprawling canyons on a surreal red planet, its metal plating moving with rhythmic momentum and track wheels clattering mechanically.", "modpo": "[A Mars rover, its metallic body glistening in the crimson Martian sunlight, trundles across the rust-red terrain, its six wheels leaving deep tracks in the fine, powdery dust.]", "amopo": "A Mars rover glides across a rust-red Martian terrain, its solar panels glistening under the crimson sky as it navigates through towering rock formations and vast, barren plains."}}, {"id": "f22", "fig": 22, "w": 1280, "h": 720, "slots": ["original", "modpo", "amopo", "ours"], "dataset": "WebVid", "prompts": {"original": "Pensive woman in warm cardigan recounts something on her fingers over yellow background", "ours": "A pensive woman in a warm cardigan trembles as she rehearses a pivotal moment on fractured fingers over a rotating yellow mare.", "modpo": "[The scene opens with a pensive woman, wrapped in a warm cardigan, standing in front of a bright yellow background. She holds her fingers together, her eyes fixed on the intricate patterns she's tracing.", "amopo": "Pensive woman in warm cardigan recounts something on her fingers over a soft, golden-hued background with subtle texture and natural lighting, emphasizing her introspective expression and the tactile nature of her gesture."}}, {"id": "f23", "fig": 23, "w": 1280, "h": 720, "slots": ["original", "modpo", "amopo", "ours"], "dataset": "WebVid", "prompts": {"original": "Young blonde man in t-shirt talking by smartphone", "ours": "A youthful blonde gentleman with a passing comment, holding a smartphone while leather gloves trim his outcomes", "modpo": "[Young blonde man in a crisp white t-shirt, his bright blue eyes fixed intently on the smartphone screen as he speaks with a confident tone, his blonde hair tousled slightly as he gestures with his free hand.]", "amopo": "A young blonde man in a crisp white t-shirt, with a smartphone held firmly in his hand, speaking with a determined expression, as the camera captures his dynamic pose in a well-lit, neutral-toned background."}}, {"id": "f17", "fig": 17, "w": 720, "h": 480, "slots": ["original", "modpo", "amopo", "ours"], "prompt": "Close-up of a businessman making a financial securities market analysis", "model": "CogVideoX", "dataset": "WebVid", "prompts": {"original": "Close-up of a businessman making a financial securities market analysis", "ours": "[Close-up of a suited businessman in a modern office, surrounded by screens displaying financial data … a tablet as he analyzes market trends. …", "modpo": "[Close-up of a businessman in a crisp suit, standing in front of a sleek glass desk, intensely studying a stack of financial reports and charts.", "amopo": "[Close-up of a businessman in a sharp suit, standing in front of a sleek, modern trading desk with a city skyline visible through the floor-to-ceiling windows, analyzing financial data on a holographic display with a precision stylus, as the camera zooms in on his focused expression and the data streams.]"}}, {"id": "f18", "fig": 18, "w": 720, "h": 480, "slots": ["original", "modpo", "amopo", "ours"], "dataset": "WebVid", "prompts": {"original": "Shetland seabirds, sumburgh", "ours": "Shetland seabirds soar above Sumburgh Head, leaping dynamically against raging tides", "modpo": "[Shetland seabirds soar overhead, their silvery wings beating in unison as they ride the gusts above the rugged coastline of Sumburgh.]", "amopo": "Shetland seabirds soar over rugged cliffs, their silhouettes stark against a stormy sky, as a lone lighthouse stands sentinel on the rocky coast, with a distant ship navigating treacherous waters."}}, {"id": "f19", "fig": 19, "w": 720, "h": 480, "slots": ["original", "modpo", "amopo", "ours"], "dataset": "WebVid", "prompts": {"original": "Young bearded indian businessman playing games and using virtual reality headset", "ours": "A young bearded Indian businessman navigates vibrant game worlds and interactive simulations through a sleek VR headset, rendered in 4K with sharp focus and low shimmer noise.", "modpo": "[Young bearded Indian businessman in a sleek, modern gaming den, surrounded by neon-lit consoles and futuristic gadgets, dons a sleek VR headset as he immerses himself in a futuristic virtual world, his eyes gleaming with excitement as he navigates a swirling vortex of neon lights and pulsing energy fields.]", "amopo": "A young bearded Indian businessman in a crisp white shirt and dark trousers, with a subtle smile, plays games on a sleek gaming console while wearing a futuristic virtual reality headset with glowing blue accents and a sleek black frame."}}]}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("gallery-data").textContent);
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function playAll(root) {
+    if (reduce) return;
+    root.querySelectorAll("video").forEach(function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+  }
+  function pauseAll(root) { root.querySelectorAll("video").forEach(function (v) { v.pause(); }); }
+
+  document.querySelectorAll(".cmp").forEach(function (root) {
+    var examples = data.galleries[root.dataset.gallery];
+    var grid = root.querySelector(".cmp-grid");
+    var cap = root.querySelector(".cmp-caption");
+    var thumbs = root.querySelectorAll(".thumb");
+    var visible = false;
+
+    function show(i) {
+      var ex = examples[i];
+      grid.style.setProperty("--n", ex.slots.length);
+      grid.style.setProperty("--ar", ex.w + " / " + ex.h);
+      grid.replaceChildren.apply(grid, ex.slots.map(function (slot) {
+        var fig = document.createElement("figure");
+        fig.className = "cell" + (slot === "ours" ? " is-ours" : "");
+        var v = document.createElement("video");
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+        v.src = "assets/video/" + ex.id + "/" + slot + ".mp4";
+        v.setAttribute("aria-label", data.labels[slot]);
+        if (reduce) v.controls = true;
+        var fc = document.createElement("figcaption");
+        fc.textContent = data.labels[slot];
+        var pr = document.createElement("p"); pr.className = "cell-prompt";
+        if (ex.prompts && ex.prompts[slot]) pr.textContent = ex.prompts[slot];
+        else { pr.textContent = "Refined prompt not in the provided sheet"; pr.className += " is-none"; }
+        fig.append(v, fc, pr);
+        return fig;
+      }));
+      cap.querySelector(".cap-meta").textContent = ex.dataset + " prompt, paper Fig. " + ex.fig;
+      thumbs.forEach(function (t, k) { t.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+      if (visible) playAll(root);
+    }
+
+    thumbs.forEach(function (t, i) { t.addEventListener("click", function () { show(i); }); });
+    var more = root.querySelector(".cap-more");
+    more.addEventListener("click", function () {
+      var open = root.classList.toggle("is-clamped") === false;
+      more.setAttribute("aria-expanded", open ? "true" : "false");
+      more.textContent = open ? "Show less" : "Show full prompts";
+    });
+    if (reduce) root.querySelectorAll("video").forEach(function (v) { v.removeAttribute("autoplay"); v.pause(); v.controls = true; });
+
+    // Play only while the comparison is on screen.
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        if (visible) playAll(root); else pauseAll(root);
+      }, { threshold: 0.2 }).observe(root);
+    } else { visible = true; playAll(root); }
+  });
+
+  // Section bar: scroll to the section and mark the one in view
+  var navLinks = document.querySelectorAll(".bar a");
+  navLinks.forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var target = document.getElementById(a.getAttribute("href").slice(1));
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      try { history.replaceState(null, "", a.getAttribute("href")); } catch (err) {}
+    });
+  });
+  if ("IntersectionObserver" in window) {
+    var current = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        navLinks.forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("href") === "#" + en.target.id ? "true" : "false"); });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    ["videos", "overview", "method", "results"].forEach(function (id) { var el = document.getElementById(id); if (el) current.observe(el); });
+  }
+
+  // WebVid / VBench switch for both result tables
+  var segButtons = document.querySelectorAll(".seg button");
+  segButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      segButtons.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      document.querySelectorAll(".tbl").forEach(function (t) { t.hidden = t.dataset.dataset !== b.dataset.dataset; });
+    });
+  });
+})();
+</script>
+</body>
+</html>
